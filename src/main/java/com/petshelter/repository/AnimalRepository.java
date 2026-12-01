@@ -1,6 +1,5 @@
 package com.petshelter.repository;
 
-import com.petshelter.db.Database;
 import com.petshelter.enums.AnimalStatus;
 import com.petshelter.enums.Gender;
 import com.petshelter.enums.Species;
@@ -12,6 +11,7 @@ import com.petshelter.model.Cat;
 import com.petshelter.model.Dog;
 
 import java.math.BigDecimal;
+import javax.sql.DataSource;
 import java.sql.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -19,7 +19,14 @@ import java.util.List;
 import java.util.Optional;
 
 // JDBC repository for Animal entities.
+@org.springframework.stereotype.Repository
 public class AnimalRepository implements Repository<Animal, Integer> {
+    private final DataSource dataSource;
+
+    public AnimalRepository(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
     private static final String COLS =
         "id, name, species, breed, age, gender, weight, color, description, " +
             "status, arrival_date, is_trained, is_indoor, can_fly";
@@ -50,7 +57,7 @@ public class AnimalRepository implements Repository<Animal, Integer> {
     // CREATE
     @Override
     public Animal save(Animal animal) throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_INSERT)) {
 
             bindAnimalFields(ps, animal);
@@ -75,7 +82,7 @@ public class AnimalRepository implements Repository<Animal, Integer> {
         if (animal.getId() == null) {
             throw new ShelterException("Cannot update animal without id");
         }
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_UPDATE)) {
 
             bindAnimalFields(ps, animal);
@@ -102,7 +109,7 @@ public class AnimalRepository implements Repository<Animal, Integer> {
     }
 
     public List<Animal> findBySpecies(Species species) throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_FIND_BY_SPECIES)) {
             ps.setString(1, species.name());
             return collect(ps);
@@ -112,7 +119,7 @@ public class AnimalRepository implements Repository<Animal, Integer> {
     }
 
     public List<Animal> findByStatus(AnimalStatus status) throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_FIND_BY_STATUS)) {
             ps.setString(1, status.name());
             return collect(ps);
@@ -122,7 +129,7 @@ public class AnimalRepository implements Repository<Animal, Integer> {
     }
 
     public List<Animal> findBySpeciesAndStatus(Species species, AnimalStatus status) throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_FIND_BY_SPECIES_AND_STATUS)) {
             ps.setString(1, species.name());
             ps.setString(2, status.name());
@@ -134,7 +141,7 @@ public class AnimalRepository implements Repository<Animal, Integer> {
 
     /** Convenience: animals currently available for adoption. */
     public List<Animal> findAvailable() throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_FIND_AVAILABLE)) {
             return collect(ps);
         } catch (SQLException e) {
@@ -144,7 +151,7 @@ public class AnimalRepository implements Repository<Animal, Integer> {
 
     @Override
     public List<Animal> findAll() throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_FIND_ALL)) {
             return collect(ps);
         } catch (SQLException e) {
@@ -155,7 +162,7 @@ public class AnimalRepository implements Repository<Animal, Integer> {
     // DELETE
     @Override
     public boolean deleteById(Integer id) throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_DELETE)) {
             ps.setInt(1, id);
             return ps.executeUpdate() > 0;
@@ -167,7 +174,7 @@ public class AnimalRepository implements Repository<Animal, Integer> {
     // UTIL
     @Override
     public boolean existsById(Integer id) throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_EXISTS)) {
             ps.setInt(1, id);
             try (ResultSet rs = ps.executeQuery()) {
@@ -180,7 +187,7 @@ public class AnimalRepository implements Repository<Animal, Integer> {
 
     @Override
     public long count() throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_COUNT);
              ResultSet rs = ps.executeQuery()) {
             return rs.next() ? rs.getLong(1) : 0L;
@@ -190,7 +197,7 @@ public class AnimalRepository implements Repository<Animal, Integer> {
     }
 
     public long countByStatus(AnimalStatus status) throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_COUNT_BY_STATUS)) {
             ps.setString(1, status.name());
             try (ResultSet rs = ps.executeQuery()) {
@@ -208,7 +215,7 @@ public class AnimalRepository implements Repository<Animal, Integer> {
     }
 
     private Optional<Animal> findBy(String sql, StatementBinder binder) throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             binder.bind(ps);
             try (ResultSet rs = ps.executeQuery()) {

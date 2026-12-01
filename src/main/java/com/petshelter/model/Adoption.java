@@ -1,24 +1,38 @@
 package com.petshelter.model;
 
 import com.petshelter.enums.AdoptionStatus;
+import jakarta.persistence.*;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Objects;
 
 // Links a Client to an Animal.
+@Entity
+@Table(name = "adoptions")
 public class Adoption {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
-    private Integer animalId;
-    private Integer clientId;
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "animal_id")
+    private Animal animal;
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "client_id")
+    private Client client;
     private LocalDate adoptionDate;
+    @Enumerated(EnumType.STRING)
     private AdoptionStatus status;
     private String notes;
-    private Integer approvedBy;       // admin user id
+    @ManyToOne
+    @JoinColumn(name = "approved_by")
+    private User approvedBy;          // admin who approved or rejected
 
-    public Adoption(Integer animalId, Integer clientId) {
-        this.animalId = Objects.requireNonNull(animalId, "animalId cannot be null");
-        this.clientId = Objects.requireNonNull(clientId, "clientId cannot be null");
+    protected Adoption() {}
+
+    public Adoption(Animal animal, Client client) {
+        this.animal = Objects.requireNonNull(animal, "animal cannot be null");
+        this.client = Objects.requireNonNull(client, "client cannot be null");
         this.adoptionDate = LocalDate.now();
         this.status = AdoptionStatus.PENDING;
     }
@@ -26,11 +40,14 @@ public class Adoption {
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
 
-    public Integer getAnimalId() { return animalId; }
-    public void setAnimalId(Integer animalId) { this.animalId = animalId; }
+    public Animal getAnimal() { return animal; }
+    public void setAnimal(Animal animal) { this.animal = animal; }
 
-    public Integer getClientId() { return clientId; }
-    public void setClientId(Integer clientId) { this.clientId = clientId; }
+    public Client getClient() { return client; }
+    public void setClient(Client client) { this.client = client; }
+
+    public Integer getAnimalId() { return animal.getId(); }
+    public Integer getClientId() { return client.getId(); }
 
     public LocalDate getAdoptionDate() { return adoptionDate; }
     public void setAdoptionDate(LocalDate adoptionDate) { this.adoptionDate = adoptionDate; }
@@ -41,8 +58,8 @@ public class Adoption {
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
 
-    public Integer getApprovedBy() { return approvedBy; }
-    public void setApprovedBy(Integer approvedBy) { this.approvedBy = approvedBy; }
+    public User getApprovedBy() { return approvedBy; }
+    public void setApprovedBy(User approvedBy) { this.approvedBy = approvedBy; }
 
     public Receipt buildReceipt(Animal animal, User client) {
         return new Receipt(this, animal, client);

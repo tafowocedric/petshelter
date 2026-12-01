@@ -1,12 +1,20 @@
 package com.petshelter.model;
 
 import com.petshelter.enums.UserRole;
+import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
 
 // Base class for all users.
+// Admin and Client share the users table, the role column says which class a row is.
+@Entity
+@Table(name = "users")
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "role", discriminatorType = DiscriminatorType.STRING)
 public abstract class User {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
     private String username;
     private String password;        // stored hashed
@@ -14,6 +22,8 @@ public abstract class User {
     private String email;
     private String phone;
     private LocalDateTime createdAt;
+
+    protected User() {}
 
     protected User(String username, String password, String fullName, String email, String phone) {
         setUsername(username);

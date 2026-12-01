@@ -41,11 +41,16 @@ public class AdoptionRepository implements Repository<Adoption, Integer> {
         "u.id AS u_id, u.username AS u_username, u.password AS u_password, u.full_name AS u_full_name, " +
         "u.email AS u_email, u.phone AS u_phone, u.role AS u_role, u.created_at AS u_created_at";
 
+    private static final String APPROVER_COLS =
+        "ap.id AS ap_id, ap.username AS ap_username, ap.password AS ap_password, ap.full_name AS ap_full_name, " +
+        "ap.email AS ap_email, ap.phone AS ap_phone, ap.role AS ap_role, ap.created_at AS ap_created_at";
+
     private static final String SELECT_JOIN =
-        "SELECT " + ADOPTION_COLS + ", " + ANIMAL_COLS + ", " + CLIENT_COLS + " " +
+        "SELECT " + ADOPTION_COLS + ", " + ANIMAL_COLS + ", " + CLIENT_COLS + ", " + APPROVER_COLS + " " +
         "FROM adoptions a " +
         "JOIN animals an ON an.id = a.animal_id " +
-        "JOIN users   u  ON u.id  = a.client_id ";
+        "JOIN users   u  ON u.id  = a.client_id " +
+        "LEFT JOIN users ap ON ap.id = a.approved_by ";
 
     // Insert / update / delete don't need joins
     private static final String SQL_INSERT =
@@ -82,7 +87,7 @@ public class AdoptionRepository implements Repository<Adoption, Integer> {
             ps.setString(4, adoption.getStatus().name());
             ps.setString(5, adoption.getNotes());
 
-            if (adoption.getApprovedBy() != null) ps.setInt(6, adoption.getApprovedBy());
+            if (adoption.getApprovedBy() != null) ps.setInt(6, adoption.getApprovedBy().getId());
             else ps.setNull(6, Types.INTEGER);
 
             try (ResultSet rs = ps.executeQuery()) {
@@ -114,7 +119,7 @@ public class AdoptionRepository implements Repository<Adoption, Integer> {
             ps.setString(4, adoption.getStatus().name());
             ps.setString(5, adoption.getNotes());
 
-            if (adoption.getApprovedBy() != null) ps.setInt(6, adoption.getApprovedBy());
+            if (adoption.getApprovedBy() != null) ps.setInt(6, adoption.getApprovedBy().getId());
             else ps.setNull(6, Types.INTEGER);
 
             ps.setInt(7, adoption.getId());
@@ -268,8 +273,9 @@ public class AdoptionRepository implements Repository<Adoption, Integer> {
      * Uses the same polymorphic mapping ideas as the other repositories.
      */
     private JoinedAdoption mapJoinedRow(ResultSet rs) throws SQLException {
-        // ---- Adoption ----
-        Adoption adoption = new Adoption(rs.getInt("animal_id"), rs.getInt("client_id"));
+        Animal animal = mapAnimalFromJoin(rs);
+        User client = mapUserFromJoin(rs, "u_");
+        Adoption adoption = new Adoption(animal, (Client) client);
 
         adoption.setId(rs.getInt("adoption_id"));
         String adoptDate = rs.getString("adoption_date");
@@ -277,16 +283,10 @@ public class AdoptionRepository implements Repository<Adoption, Integer> {
         adoption.setStatus(AdoptionStatus.valueOf(rs.getString("adoption_status")));
         adoption.setNotes(rs.getString("notes"));
 
-        int approvedBy = rs.getInt("approved_by");
+        rs.getInt("approved_by");
         if (!rs.wasNull()) {
-            adoption.setApprovedBy(approvedBy);
+            adoption.setApprovedBy(mapUserFromJoin(rs, "ap_"));
         }
-
-        // ---- Animal ----
-        Animal animal = mapAnimalFromJoin(rs);
-
-        // ---- Client ----
-        User client = mapUserFromJoin(rs);
 
         return new JoinedAdoption(adoption, animal, client);
     }
@@ -330,20 +330,20 @@ public class AdoptionRepository implements Repository<Adoption, Integer> {
         return animal;
     }
 
-    private User mapUserFromJoin(ResultSet rs) throws SQLException {
-        String role     = rs.getString("u_role");
-        String username = rs.getString("u_username");
-        String password = rs.getString("u_password");
-        String fullName = rs.getString("u_full_name");
-        String email    = rs.getString("u_email");
-        String phone    = rs.getString("u_phone");
+    private User mapUserFromJoin(ResultSet rs, String p) throws SQLException {
+        String role     = rs.getString(p + "role");
+        String username = rs.getString(p + "username");
+        String password = rs.getString(p + "password");
+        String fullName = rs.getString(p + "full_name");
+        String email    = rs.getString(p + "email");
+        String phone    = rs.getString(p + "phone");
 
         User user = UserRole.ADMIN.name().equals(role)
                 ? new Admin(username, password, fullName, email, phone)
                 : new Client(username, password, fullName, email, phone);
 
-        user.setId(rs.getInt("u_id"));
-        String ts = rs.getString("u_created_at");
+        user.setId(rs.getInt(p + "id"));
+        String ts = rs.getString(p + "created_at");
         if (ts != null) user.setCreatedAt(LocalDateTime.parse(ts.replace(' ', 'T')));
         return user;
     }

@@ -5,7 +5,7 @@ A multi-module Java web application for managing an animal shelter — animals, 
 ## Tech stack
 - **Java 11**
 - **Maven** (multi-module project)
-- **PostgreSQL 16**
+- **SQLite** (via `org.xerial:sqlite-jdbc`)
 - **JDBC** (no ORM)
 - **`com.sun.net.httpserver`** (built into the JDK — no web framework)
 - **BCrypt** (password hashing via `at.favre.lib:bcrypt`)

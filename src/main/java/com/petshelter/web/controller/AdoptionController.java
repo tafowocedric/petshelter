@@ -2,8 +2,8 @@ package com.petshelter.web.controller;
 
 import com.petshelter.enums.AdoptionStatus;
 import com.petshelter.exception.ShelterException;
+import com.petshelter.model.Adoption;
 import com.petshelter.model.User;
-import com.petshelter.repository.JoinedAdoption;
 import com.petshelter.service.AdoptionService;
 import com.petshelter.web.http.Request;
 import com.petshelter.web.http.Response;
@@ -28,15 +28,15 @@ public class AdoptionController {
         User current = CurrentUser.from(req, sessions).orElseThrow();
         String statusFilter = req.query("status");
 
-        List<JoinedAdoption> rows;
+        List<Adoption> rows;
         if (statusFilter == null || statusFilter.isBlank()) {
-            rows = adoptions.getAllJoined(current);
+            rows = adoptions.getAll(current);
         } else {
             try {
                 AdoptionStatus s = AdoptionStatus.valueOf(statusFilter);
-                rows = filterJoined(adoptions.getAllJoined(current), s);
+                rows = filterByStatus(adoptions.getAll(current), s);
             } catch (IllegalArgumentException e) {
-                rows = adoptions.getAllJoined(current);
+                rows = adoptions.getAll(current);
                 statusFilter = null;
             }
         }
@@ -75,8 +75,8 @@ public class AdoptionController {
         }
     }
 
-    private static List<JoinedAdoption> filterJoined(List<JoinedAdoption> all, AdoptionStatus s) {
-        return all.stream().filter(j -> j.getAdoption().getStatus() == s)
+    private static List<Adoption> filterByStatus(List<Adoption> all, AdoptionStatus s) {
+        return all.stream().filter(a -> a.getStatus() == s)
             .collect(java.util.stream.Collectors.toList());
     }
 }

@@ -1,8 +1,8 @@
 package com.petshelter.web.view;
 
 import com.petshelter.enums.AdoptionStatus;
+import com.petshelter.model.Adoption;
 import com.petshelter.model.User;
-import com.petshelter.repository.JoinedAdoption;
 
 import java.util.List;
 
@@ -12,7 +12,7 @@ public final class AdoptionListView {
 
     private AdoptionListView() {}
 
-    public static String render(User currentUser, List<JoinedAdoption> adoptions, String selectedStatus, String notice, String error) {
+    public static String render(User currentUser, List<Adoption> adoptions, String selectedStatus, String notice, String error) {
         return Layout.page("Усыновления", currentUser, notice, error,
             h1("Заявки на усыновление"),
             filterBar(selectedStatus),
@@ -36,16 +36,15 @@ public final class AdoptionListView {
         );
     }
 
-    private static Element adoptionsTable(List<JoinedAdoption> adoptions) {
+    private static Element adoptionsTable(List<Adoption> adoptions) {
         Element tbody = tbody();
-        for (JoinedAdoption j : adoptions) {
-            var a = j.getAdoption();
+        for (Adoption a : adoptions) {
             tbody.with(
                 tr().with(
                     td(String.valueOf(a.getId())),
                     td(String.valueOf(a.getAdoptionDate())),
-                    td(j.getAnimal().getName() + " (" + j.getAnimal().getSpecies() + ")"),
-                    td(j.getClient().getDisplayName()),
+                    td(a.getAnimal().getName() + " (" + a.getAnimal().getSpecies() + ")"),
+                    td(a.getClient().getDisplayName()),
                     td(a.getStatus().name()),
                     td("").with(actionsFor(a.getId(), a.getStatus()))
                 )

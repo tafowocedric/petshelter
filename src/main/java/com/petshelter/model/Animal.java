@@ -3,24 +3,37 @@ package com.petshelter.model;
 import com.petshelter.enums.AnimalStatus;
 import com.petshelter.enums.Gender;
 import com.petshelter.enums.Species;
+import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Objects;
 
-// Base class for all shelter animals.
+@Entity
+@Table(name = "animals")
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "species", discriminatorType = DiscriminatorType.STRING)
 public abstract class Animal {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
     private String name;
-    private final Species species;
+    @Enumerated(EnumType.STRING)
+    @Column(insertable = false, updatable = false)
+    private Species species;
     private String breed;
     private int age;
+    @Enumerated(EnumType.STRING)
     private Gender gender;
+    @Column(columnDefinition = "REAL")
     private BigDecimal weight;
     private String color;
     private String description;
+    @Enumerated(EnumType.STRING)
     private AnimalStatus status;
     private LocalDate arrivalDate;
+
+    protected Animal() {}
 
     protected Animal(String name, Species species, String breed, int age, Gender gender, BigDecimal weight, String color, String description) {
         setName(name);

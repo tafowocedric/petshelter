@@ -59,7 +59,7 @@ public class AdoptionService {
             throw new DuplicateAdoptionException(animalId, actor.getId());
         }
 
-        Adoption adoption = new Adoption(animalId, actor.getId());
+        Adoption adoption = new Adoption(animal, (Client) actor);
         adoption.setNotes(notes);
         adoption.setStatus(AdoptionStatus.PENDING);
         return adoptionRepo.save(adoption);
@@ -75,7 +75,7 @@ public class AdoptionService {
         }
 
         adoption.setStatus(AdoptionStatus.APPROVED);
-        adoption.setApprovedBy(actor.getId());
+        adoption.setApprovedBy(actor);
         Adoption updated = adoptionRepo.update(adoption);
 
         // Move the animal from AVAILABLE → PENDING
@@ -92,7 +92,7 @@ public class AdoptionService {
         }
 
         adoption.setStatus(AdoptionStatus.REJECTED);
-        adoption.setApprovedBy(actor.getId());
+        adoption.setApprovedBy(actor);
 
         if (reason != null && !reason.isBlank()) {
             String existing = adoption.getNotes() == null ? "" : adoption.getNotes() + "\n";

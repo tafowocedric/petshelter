@@ -1,6 +1,5 @@
 package com.petshelter.service;
 
-import com.petshelter.enums.UserRole;
 import com.petshelter.exception.ShelterException;
 import com.petshelter.exception.UnauthorizedActionException;
 import com.petshelter.exception.UserNotFoundException;
@@ -28,17 +27,17 @@ public class UserService {
 
     public List<User> getAll(User actor) throws ShelterException {
         authService.requireAdmin(actor, "view all users");
-        return userRepo.findAll();
+        return userRepo.findAllByOrderByIdAsc();
     }
 
     public List<User> getAllClients(User actor) throws ShelterException {
         authService.requireAdmin(actor, "view clients");
-        return userRepo.findByRole(UserRole.CLIENT);
+        return userRepo.findClients();
     }
 
     public List<User> getAllAdmins(User actor) throws ShelterException {
         authService.requireAdmin(actor, "view admins");
-        return userRepo.findByRole(UserRole.ADMIN);
+        return userRepo.findAdmins();
     }
 
     // UPDATE
@@ -54,7 +53,7 @@ public class UserService {
         original.setEmail(updated.getEmail());
         original.setPhone(updated.getPhone());
 
-        return userRepo.update(original);
+        return userRepo.save(original);
     }
 
     // DELETE
@@ -68,7 +67,8 @@ public class UserService {
         if (!userRepo.existsById(targetUserId)) {
             throw new UserNotFoundException(targetUserId);
         }
-        return userRepo.deleteById(targetUserId);
+        userRepo.deleteById(targetUserId);
+        return true;
     }
 
     // STATS
@@ -77,11 +77,11 @@ public class UserService {
     }
 
     public long countClients() throws ShelterException {
-        return userRepo.findByRole(UserRole.CLIENT).size();
+        return userRepo.findClients().size();
     }
 
     public long countAdmins() throws ShelterException {
-        return userRepo.findByRole(UserRole.ADMIN).size();
+        return userRepo.findAdmins().size();
     }
 
     // PRIVATE HELPERS

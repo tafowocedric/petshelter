@@ -39,8 +39,8 @@ public class WebServer {
     private final SessionManager sessions = new SessionManager();
     private final Router router = new Router(sessions);
 
-    private final AnimalRepository animalRepo;
-    private final AdoptionRepository adoptionRepo;
+    private final AnimalService animalService;
+    private final AdoptionService adoptionService;
 
     private final UserController userController;
     private final AdoptionController adoptionController;
@@ -52,13 +52,11 @@ public class WebServer {
 
     public WebServer(@Value("${server.port}") int port, AnimalRepository animalRepo, UserRepository userRepo, AdoptionRepository adoptionRepo) {
         this.port = port;
-        this.animalRepo = animalRepo;
-        this.adoptionRepo = adoptionRepo;
 
         AuthService authService = new AuthService(userRepo);
-        AnimalService animalService = new AnimalService(animalRepo, authService);
+        this.animalService = new AnimalService(animalRepo, authService);
         UserService userService = new UserService(userRepo, authService);
-        AdoptionService adoptionService = new AdoptionService(adoptionRepo, animalRepo, userRepo, animalService, authService);
+        this.adoptionService = new AdoptionService(adoptionRepo, animalRepo, userRepo, animalService, authService);
 
         this.userController = new UserController(userService, sessions);
         this.adoptionController = new AdoptionController(adoptionService, sessions);
@@ -84,10 +82,10 @@ public class WebServer {
         // Admin dashboard
         router.get("/admin", Guards.adminOnly(sessions, req -> {
             var current = CurrentUser.from(req, sessions).orElseThrow();
-            long total = animalRepo.count();
-            long avail = animalRepo.countByStatus(AnimalStatus.AVAILABLE);
-            long adopted = animalRepo.countByStatus(AnimalStatus.ADOPTED);
-            long pending = adoptionRepo.findByStatus(AdoptionStatus.PENDING).size();
+            long total = animalService.countAll();
+            long avail = animalService.countByStatus(AnimalStatus.AVAILABLE);
+            long adopted = animalService.countByStatus(AnimalStatus.ADOPTED);
+            long pending = adoptionService.countByStatus(AdoptionStatus.PENDING);
             return new Response(req.exchange()).html(AdminDashboardView.render(current, total, avail, adopted, pending));
         }));
 

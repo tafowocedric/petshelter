@@ -10,7 +10,7 @@
     <packaging>pom</packaging>
 
     <name>Pet Shelter Management System</name>
-    <description>Java-based pet shelter management system with JDBC and Swing</description>
+    <description>Web-based pet shelter management system (JDBC, SQLite)</description>
 
     <modules>
         <module>db</module>
@@ -40,11 +40,6 @@
                 <groupId>at.favre.lib</groupId>
                 <artifactId>bcrypt</artifactId>
                 <version>${bcrypt.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.github.jknack</groupId>
-                <artifactId>handlebars</artifactId>
-                <version>${handlebars.version}</version>
             </dependency>
 
             <dependency>

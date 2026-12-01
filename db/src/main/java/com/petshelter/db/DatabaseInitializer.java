@@ -66,7 +66,7 @@ class DatabaseInitializer {
     }
 
     private void seedUsers(Connection conn) throws SQLException {
-        String hashedPassword = BCrypt.withDefaults().hashToString(12, "admin123".toCharArray());
+        String hashedPassword = BCrypt.withDefaults().hashToString(12, "admin1234".toCharArray());
         String sql = "INSERT OR IGNORE INTO users (username, password, full_name, email, phone, role) VALUES (?, ?, ?, ?, ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             Object[][] users = {

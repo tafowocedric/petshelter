@@ -87,7 +87,7 @@ public class AuthService implements Authenticator {
             throw new ValidationException("пароль", "Минимум " + MIN_PASSWORD_LENGTH + " символов");
         }
         user.setPassword(PasswordHasher.hash(newPassword));
-        userRepo.update(user);
+        userRepo.save(user);
     }
 
     // AUTHORIZATION HELPERS

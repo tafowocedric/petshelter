@@ -13,14 +13,15 @@ import com.petshelter.model.Client;
 import com.petshelter.model.User;
 import com.petshelter.repository.AdoptionRepository;
 import com.petshelter.repository.AnimalRepository;
-import com.petshelter.repository.JoinedAdoption;
 import com.petshelter.repository.UserRepository;
 
 import java.util.List;
-import java.util.Optional;
 
 // Adoption workflow orchestration.
 public class AdoptionService {
+    private static final List<AdoptionStatus> ACTIVE_STATUSES =
+        List.of(AdoptionStatus.PENDING, AdoptionStatus.APPROVED, AdoptionStatus.COMPLETED);
+
     private final AdoptionRepository adoptionRepo;
     private final AnimalRepository animalRepo;
     private final UserRepository userRepo;
@@ -55,11 +56,11 @@ public class AdoptionService {
         }
 
         // Prevent duplicate active adoptions on the same animal
-        if (adoptionRepo.hasActiveAdoption(animalId)) {
+        if (adoptionRepo.existsByAnimal_IdAndStatusIn(animalId, ACTIVE_STATUSES)) {
             throw new DuplicateAdoptionException(animalId, actor.getId());
         }
 
-        Adoption adoption = new Adoption(animalId, actor.getId());
+        Adoption adoption = new Adoption(animal, (Client) actor);
         adoption.setNotes(notes);
         adoption.setStatus(AdoptionStatus.PENDING);
         return adoptionRepo.save(adoption);
@@ -75,8 +76,8 @@ public class AdoptionService {
         }
 
         adoption.setStatus(AdoptionStatus.APPROVED);
-        adoption.setApprovedBy(actor.getId());
-        Adoption updated = adoptionRepo.update(adoption);
+        adoption.setApprovedBy(actor);
+        Adoption updated = adoptionRepo.save(adoption);
 
         // Move the animal from AVAILABLE → PENDING
         animalService.markPending(actor, adoption.getAnimalId());
@@ -92,13 +93,13 @@ public class AdoptionService {
         }
 
         adoption.setStatus(AdoptionStatus.REJECTED);
-        adoption.setApprovedBy(actor.getId());
+        adoption.setApprovedBy(actor);
 
         if (reason != null && !reason.isBlank()) {
             String existing = adoption.getNotes() == null ? "" : adoption.getNotes() + "\n";
             adoption.setNotes(existing + "[Rejected] " + reason);
         }
-        return adoptionRepo.update(adoption);
+        return adoptionRepo.save(adoption);
     }
 
     public Adoption complete(User actor, int adoptionId) throws ShelterException {
@@ -109,7 +110,7 @@ public class AdoptionService {
         }
 
         adoption.setStatus(AdoptionStatus.COMPLETED);
-        Adoption updated = adoptionRepo.update(adoption);
+        Adoption updated = adoptionRepo.save(adoption);
 
         animalService.markAdopted(actor, adoption.getAnimalId());
         return updated;
@@ -127,13 +128,15 @@ public class AdoptionService {
 
         // If the animal was moved to PENDING because of this adoption, revert it
         if (adoption.getStatus() == AdoptionStatus.APPROVED) {
-            animalService.markAvailable(actor, adoption.getAnimalId());
+            Animal animal = adoption.getAnimal();
+            animal.setStatus(AnimalStatus.AVAILABLE);
+            animalRepo.save(animal);
         }
 
         adoption.setStatus(AdoptionStatus.REJECTED);
         String existing = adoption.getNotes() == null ? "" : adoption.getNotes() + "\n";
         adoption.setNotes(existing + "[Cancelled by " + actor.getUsername() + "]");
-        return adoptionRepo.update(adoption);
+        return adoptionRepo.save(adoption);
     }
 
     // READ
@@ -141,25 +144,21 @@ public class AdoptionService {
         return requireExisting(id);
     }
 
-    public Optional<JoinedAdoption> getJoinedById(int id) throws ShelterException {
-        return adoptionRepo.findJoinedById(id);
-    }
-
-    public List<JoinedAdoption> getAllJoined(User actor) throws ShelterException {
+    public List<Adoption> getAll(User actor) throws ShelterException {
         authService.requireAdmin(actor, "view all adoptions");
-        return adoptionRepo.findAllJoined();
+        return adoptionRepo.findAllByOrderByAdoptionDateDescIdDesc();
     }
 
-    public List<JoinedAdoption> getPending(User actor) throws ShelterException {
+    public List<Adoption> getPending(User actor) throws ShelterException {
         authService.requireAdmin(actor, "view pending adoptions");
-        return adoptionRepo.findJoinedByStatus(AdoptionStatus.PENDING);
+        return adoptionRepo.findByStatusOrderByAdoptionDateDesc(AdoptionStatus.PENDING);
     }
 
-    public List<JoinedAdoption> getMyAdoptions(User actor) throws ShelterException {
+    public List<Adoption> getMyAdoptions(User actor) throws ShelterException {
         if (actor == null || actor.getId() == null) {
             throw new UnauthorizedActionException("view own adoptions");
         }
-        return adoptionRepo.findJoinedByClient(actor.getId());
+        return adoptionRepo.findByClient_IdOrderByAdoptionDateDesc(actor.getId());
     }
 
     // STATISTICS
@@ -168,16 +167,16 @@ public class AdoptionService {
     }
 
     public long countByStatus(AdoptionStatus status) throws ShelterException {
-        return adoptionRepo.findByStatus(status).size();
+        return adoptionRepo.countByStatus(status);
     }
 
     public long countAdoptions(int clientId) throws ShelterException {
-        return adoptionRepo.findJoinedByClient(clientId).size();
+        return adoptionRepo.findByClient_IdOrderByAdoptionDateDesc(clientId).size();
     }
 
     public String buildHistoryTrail(int clientId, int animalId) throws ShelterException {
-        List<JoinedAdoption> filtered = adoptionRepo.findJoinedByClient(clientId).stream()
-            .filter(j -> j.getAdoption().getAnimalId().equals(animalId))
+        List<Adoption> filtered = adoptionRepo.findByClient_IdOrderByAdoptionDateDesc(clientId).stream()
+            .filter(a -> a.getAnimalId().equals(animalId))
             .collect(java.util.stream.Collectors.toList());
 
         if (filtered.isEmpty()) {
@@ -185,9 +184,9 @@ public class AdoptionService {
         }
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < filtered.size(); i++) {
-            JoinedAdoption ja = filtered.get(i);
-            sb.append("  Attempt #").append(i + 1).append(" on ").append(ja.getAdoption().getAdoptionDate())
-                .append(" — ").append(ja.getAdoption().getStatus()).append("\n");
+            Adoption a = filtered.get(i);
+            sb.append("  Attempt #").append(i + 1).append(" on ").append(a.getAdoptionDate())
+                .append(" — ").append(a.getStatus()).append("\n");
         }
         return sb.toString();
     }

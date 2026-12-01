@@ -36,7 +36,11 @@ public class AnimalService {
             throw new ValidationException("id", "Нельзя обновить животное без id");
         }
         validate(animal);
-        return animalRepo.update(animal);
+        Animal existing = requireExisting(animal.getId());
+        if (existing.getSpecies() != animal.getSpecies()) {
+            throw new ValidationException("вид", "Нельзя изменить вид существующего животного");
+        }
+        return animalRepo.save(animal);
     }
 
     // DELETE  (admin only)
@@ -45,7 +49,8 @@ public class AnimalService {
         if (!animalRepo.existsById(animalId)) {
             throw new AnimalNotFoundException(animalId);
         }
-        return animalRepo.deleteById(animalId);
+        animalRepo.deleteById(animalId);
+        return true;
     }
 
     // STATUS TRANSITIONS  (admin only — used by AdoptionService)
@@ -63,7 +68,7 @@ public class AnimalService {
         authService.requireAdmin(actor, "mark animal available");
         Animal animal = requireExisting(animalId);
         animal.setStatus(AnimalStatus.AVAILABLE);
-        return animalRepo.update(animal);
+        return animalRepo.save(animal);
     }
 
     // READ
@@ -72,11 +77,15 @@ public class AnimalService {
     }
 
     public List<Animal> getAll() throws ShelterException {
-        return animalRepo.findAll();
+        return animalRepo.findAllByOrderByIdAsc();
     }
 
     public List<Animal> getAvailable() throws ShelterException {
-        return animalRepo.findAvailable();
+        return animalRepo.findByStatusOrderByArrivalDateDesc(AnimalStatus.AVAILABLE);
+    }
+
+    public long countAll() {
+        return animalRepo.count();
     }
 
     public long countByStatus(AnimalStatus status) throws ShelterException {
@@ -85,19 +94,19 @@ public class AnimalService {
 
     // SEARCH
     public Optional<Animal> search(String name) throws ShelterException {
-        return animalRepo.findByName(name);
+        return animalRepo.findByNameIgnoreCase(name);
     }
 
     public List<Animal> search(Species species) throws ShelterException {
-        return animalRepo.findBySpecies(species);
+        return animalRepo.findBySpeciesOrderByName(species);
     }
 
     public List<Animal> search(AnimalStatus status) throws ShelterException {
-        return animalRepo.findByStatus(status);
+        return animalRepo.findByStatusOrderByArrivalDateDesc(status);
     }
 
     public List<Animal> search(Species species, AnimalStatus status) throws ShelterException {
-        return animalRepo.findBySpeciesAndStatus(species, status);
+        return animalRepo.findBySpeciesAndStatusOrderByName(species, status);
     }
 
     // PRIVATE HELPERS
@@ -129,6 +138,6 @@ public class AnimalService {
             throw new ValidationException("статус", "Ожидался " + expected + ", текущий: " + animal.getStatus());
         }
         animal.setStatus(next);
-        return animalRepo.update(animal);
+        return animalRepo.save(animal);
     }
 }

@@ -70,8 +70,8 @@ class DatabaseInitializer {
         String sql = "INSERT OR IGNORE INTO users (username, password, full_name, email, phone, role) VALUES (?, ?, ?, ?, ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             Object[][] users = {
-                {"admin",    hashedPassword, "System Administrator", "admin@shelter.com", "+1234567890", "ADMIN"},
-                {"john_doe", hashedPassword, "John Doe",             "john@example.com",  "+1234567891", "CLIENT"},
+                {"admin", hashedPassword, "System Administrator", "admin@shelter.com", "+1234567890", "ADMIN"},
+                {"john_doe", hashedPassword, "John Doe", "john@example.com", "+1234567891", "CLIENT"},
             };
             for (Object[] u : users) {
                 for (int i = 0; i < u.length; i++) ps.setString(i + 1, (String) u[i]);

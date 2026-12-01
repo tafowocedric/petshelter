@@ -1,6 +1,5 @@
 package com.petshelter.repository;
 
-import com.petshelter.db.Database;
 import com.petshelter.enums.UserRole;
 import com.petshelter.exception.DuplicateUserException;
 import com.petshelter.exception.ShelterException;
@@ -9,6 +8,7 @@ import com.petshelter.model.Admin;
 import com.petshelter.model.Client;
 import com.petshelter.model.User;
 
+import javax.sql.DataSource;
 import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -16,7 +16,14 @@ import java.util.List;
 import java.util.Optional;
 
 // JDBC repository for User entities.
+@org.springframework.stereotype.Repository
 public class UserRepository implements Repository<User, Integer> {
+    private final DataSource dataSource;
+
+    public UserRepository(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
     private static final String SQL_INSERT =
             "INSERT INTO users (username, password, full_name, email, phone, role) " +
                     "VALUES (?, ?, ?, ?, ?, ?) RETURNING id, created_at";
@@ -53,7 +60,7 @@ public class UserRepository implements Repository<User, Integer> {
     // CREATE
     @Override
     public User save(User user) throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_INSERT)) {
 
             ps.setString(1, user.getUsername());
@@ -92,7 +99,7 @@ public class UserRepository implements Repository<User, Integer> {
         if (user.getId() == null) {
             throw new ShelterException("Cannot update user without id");
         }
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_UPDATE)) {
 
             ps.setString(1, user.getUsername());
@@ -131,7 +138,7 @@ public class UserRepository implements Repository<User, Integer> {
     }
 
     public List<User> findByRole(UserRole role) throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_FIND_BY_ROLE)) {
             ps.setString(1, role.name());
             return collect(ps);
@@ -142,7 +149,7 @@ public class UserRepository implements Repository<User, Integer> {
 
     @Override
     public List<User> findAll() throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_FIND_ALL)) {
             return collect(ps);
         } catch (SQLException e) {
@@ -153,7 +160,7 @@ public class UserRepository implements Repository<User, Integer> {
     // DELETE
     @Override
     public boolean deleteById(Integer id) throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_DELETE)) {
             ps.setInt(1, id);
             return ps.executeUpdate() > 0;
@@ -165,7 +172,7 @@ public class UserRepository implements Repository<User, Integer> {
     // UTIL
     @Override
     public boolean existsById(Integer id) throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_EXISTS)) {
             ps.setInt(1, id);
             try (ResultSet rs = ps.executeQuery()) {
@@ -178,7 +185,7 @@ public class UserRepository implements Repository<User, Integer> {
 
     @Override
     public long count() throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_COUNT);
              ResultSet rs = ps.executeQuery()) {
             return rs.next() ? rs.getLong(1) : 0L;
@@ -195,7 +202,7 @@ public class UserRepository implements Repository<User, Integer> {
     }
 
     private Optional<User> findBy(String sql, StatementBinder binder) throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             binder.bind(ps);
             try (ResultSet rs = ps.executeQuery()) {

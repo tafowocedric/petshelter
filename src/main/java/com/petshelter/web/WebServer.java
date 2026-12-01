@@ -25,32 +25,47 @@ import com.petshelter.web.controller.UserController;
 import com.petshelter.web.controller.AdoptionController;
 import com.petshelter.web.controller.ClientController;
 
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
 import java.io.IOException;
 import java.net.InetSocketAddress;
 
+@Component
 public class WebServer {
     private final int port;
     private final SessionManager sessions = new SessionManager();
     private final Router router = new Router(sessions);
 
-    private final AnimalRepository animalRepo = new AnimalRepository();
-    private final UserRepository userRepo = new UserRepository();
-    private final AdoptionRepository adoptionRepo = new AdoptionRepository();
-    private final AuthService authService = new AuthService(userRepo);
-    private final AnimalService animalService = new AnimalService(animalRepo, authService);
-    private final UserService userService = new UserService(userRepo, authService);
-    private final AdoptionService adoptionService = new AdoptionService(adoptionRepo, animalRepo, userRepo, animalService, authService);
+    private final AnimalRepository animalRepo;
+    private final AdoptionRepository adoptionRepo;
 
-    private final UserController userController = new UserController(userService, sessions);
-    private final AdoptionController adoptionController = new AdoptionController(adoptionService, sessions);
-    private final AuthController authController = new AuthController(authService, sessions);
-    private final AnimalController animalController = new AnimalController(animalService, sessions);
-    private final ClientController clientController = new ClientController(animalService, adoptionService, sessions);
+    private final UserController userController;
+    private final AdoptionController adoptionController;
+    private final AuthController authController;
+    private final AnimalController animalController;
+    private final ClientController clientController;
 
     private HttpServer server;
 
-    public WebServer(int port) {
+    public WebServer(@Value("${server.port}") int port, AnimalRepository animalRepo, UserRepository userRepo, AdoptionRepository adoptionRepo) {
         this.port = port;
+        this.animalRepo = animalRepo;
+        this.adoptionRepo = adoptionRepo;
+
+        AuthService authService = new AuthService(userRepo);
+        AnimalService animalService = new AnimalService(animalRepo, authService);
+        UserService userService = new UserService(userRepo, authService);
+        AdoptionService adoptionService = new AdoptionService(adoptionRepo, animalRepo, userRepo, animalService, authService);
+
+        this.userController = new UserController(userService, sessions);
+        this.adoptionController = new AdoptionController(adoptionService, sessions);
+        this.authController = new AuthController(authService, sessions);
+        this.animalController = new AnimalController(animalService, sessions);
+        this.clientController = new ClientController(animalService, adoptionService, sessions);
+
         registerRoutes();
     }
 
@@ -102,6 +117,7 @@ public class WebServer {
         router.post("/my-adoptions/:id/cancel", Guards.authenticated(sessions, clientController::cancelAdoption));
     }
 
+    @PostConstruct
     public void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress(port), 0);
         server.createContext("/public", new StaticHandler("/public"));
@@ -111,6 +127,7 @@ public class WebServer {
         System.out.println("[Веб] Сервер запущен на http://localhost:" + port);
     }
 
+    @PreDestroy
     public void stop() {
         if (server != null) {
             server.stop(0);

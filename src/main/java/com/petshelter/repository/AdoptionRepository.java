@@ -1,6 +1,5 @@
 package com.petshelter.repository;
 
-import com.petshelter.db.Database;
 import com.petshelter.enums.AdoptionStatus;
 import com.petshelter.enums.AnimalStatus;
 import com.petshelter.enums.Gender;
@@ -11,6 +10,7 @@ import com.petshelter.exception.ShelterException;
 import com.petshelter.model.*;
 
 import java.math.BigDecimal;
+import javax.sql.DataSource;
 import java.sql.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -19,7 +19,14 @@ import java.util.List;
 import java.util.Optional;
 
 // JDBC repository for Adoption entities (SQL joins fetch Animal + Client in one query).
+@org.springframework.stereotype.Repository
 public class AdoptionRepository implements Repository<Adoption, Integer> {
+    private final DataSource dataSource;
+
+    public AdoptionRepository(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
     private static final String ADOPTION_COLS =
         "a.id AS adoption_id, a.animal_id AS animal_id, a.client_id AS client_id, a.adoption_date AS adoption_date, " +
         "a.status AS adoption_status, a.notes AS notes, a.approved_by AS approved_by";
@@ -65,7 +72,7 @@ public class AdoptionRepository implements Repository<Adoption, Integer> {
     // CREATE
     @Override
     public Adoption save(Adoption adoption) throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_INSERT)) {
 
             ps.setInt(1, adoption.getAnimalId());
@@ -98,7 +105,7 @@ public class AdoptionRepository implements Repository<Adoption, Integer> {
         if (adoption.getId() == null) {
             throw new ShelterException("Cannot update adoption without id");
         }
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_UPDATE)) {
 
             ps.setInt(1, adoption.getAnimalId());
@@ -174,7 +181,7 @@ public class AdoptionRepository implements Repository<Adoption, Integer> {
     // BUSINESS CHECK
     /** True if this animal already has a non-rejected adoption record. */
     public boolean hasActiveAdoption(int animalId) throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_EXISTS_ACTIVE_FOR_ANIMAL)) {
             ps.setInt(1, animalId);
             try (ResultSet rs = ps.executeQuery()) {
@@ -188,7 +195,7 @@ public class AdoptionRepository implements Repository<Adoption, Integer> {
     // DELETE / UTIL
     @Override
     public boolean deleteById(Integer id) throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_DELETE)) {
             ps.setInt(1, id);
             return ps.executeUpdate() > 0;
@@ -199,7 +206,7 @@ public class AdoptionRepository implements Repository<Adoption, Integer> {
 
     @Override
     public boolean existsById(Integer id) throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_EXISTS)) {
             ps.setInt(1, id);
             try (ResultSet rs = ps.executeQuery()) {
@@ -212,7 +219,7 @@ public class AdoptionRepository implements Repository<Adoption, Integer> {
 
     @Override
     public long count() throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(SQL_COUNT);
              ResultSet rs = ps.executeQuery()) {
             return rs.next() ? rs.getLong(1) : 0L;
@@ -229,7 +236,7 @@ public class AdoptionRepository implements Repository<Adoption, Integer> {
     }
 
     private Optional<JoinedAdoption> findJoined(String sql, StatementBinder binder) throws ShelterException {
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             binder.bind(ps);
             try (ResultSet rs = ps.executeQuery()) {
@@ -242,7 +249,7 @@ public class AdoptionRepository implements Repository<Adoption, Integer> {
 
     private List<JoinedAdoption> findManyJoined(String sql, StatementBinder binder) throws ShelterException {
         List<JoinedAdoption> out = new ArrayList<>();
-        try (Connection conn = Database.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             binder.bind(ps);
             try (ResultSet rs = ps.executeQuery()) {

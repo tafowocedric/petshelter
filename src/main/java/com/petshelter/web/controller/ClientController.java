@@ -4,11 +4,17 @@ import com.petshelter.enums.AnimalStatus;
 import com.petshelter.enums.Species;
 import com.petshelter.exception.ShelterException;
 import com.petshelter.model.Animal;
+import com.petshelter.security.ShelterUserDetails;
+import com.petshelter.service.AdoptionService;
 import com.petshelter.service.AnimalService;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -16,9 +22,11 @@ import java.util.stream.Collectors;
 @Controller
 public class ClientController {
     private final AnimalService animalService;
+    private final AdoptionService adoptionService;
 
-    public ClientController(AnimalService animalService) {
+    public ClientController(AnimalService animalService, AdoptionService adoptionService) {
         this.animalService = animalService;
+        this.adoptionService = adoptionService;
     }
 
     @GetMapping("/browse")
@@ -39,5 +47,24 @@ public class ClientController {
         model.addAttribute("selectedSpecies", selected);
         model.addAttribute("speciesValues", Species.values());
         return "browse";
+    }
+
+    @GetMapping("/animals/{id}")
+    public String detail(@PathVariable int id, Model model) throws ShelterException {
+        model.addAttribute("animal", animalService.getById(id));
+        return "animal-detail";
+    }
+
+    @PostMapping("/animals/{id}/adopt")
+    public String adopt(@PathVariable int id, @RequestParam(required=false) String notes,
+                        @AuthenticationPrincipal ShelterUserDetails principal, RedirectAttributes redirect) {
+        try {
+            adoptionService.request(principal.getUser(), id, notes);
+            redirect.addFlashAttribute("notice", "Заявка подана");
+            return "redirect:/my-adoptions";
+        } catch (ShelterException e) {
+            redirect.addFlashAttribute("errorMessage", e.getMessage());
+            return "redirect:/animals/" + id;
+        }
     }
 }

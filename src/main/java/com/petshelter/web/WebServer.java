@@ -5,9 +5,6 @@ import com.sun.net.httpserver.HttpServer;
 
 import com.petshelter.enums.AdoptionStatus;
 import com.petshelter.enums.AnimalStatus;
-import com.petshelter.repository.AdoptionRepository;
-import com.petshelter.repository.AnimalRepository;
-import com.petshelter.repository.UserRepository;
 import com.petshelter.service.AnimalService;
 import com.petshelter.service.AuthService;
 import com.petshelter.web.controller.AnimalController;
@@ -50,13 +47,11 @@ public class WebServer {
 
     private HttpServer server;
 
-    public WebServer(@Value("${server.port}") int port, AnimalRepository animalRepo, UserRepository userRepo, AdoptionRepository adoptionRepo) {
+    public WebServer(@Value("${server.port}") int port, AuthService authService, AnimalService animalService,
+                     UserService userService, AdoptionService adoptionService) {
         this.port = port;
-
-        AuthService authService = new AuthService(userRepo);
-        this.animalService = new AnimalService(animalRepo, authService);
-        UserService userService = new UserService(userRepo, authService);
-        this.adoptionService = new AdoptionService(adoptionRepo, animalRepo, userRepo, animalService, authService);
+        this.animalService = animalService;
+        this.adoptionService = adoptionService;
 
         this.userController = new UserController(userService, sessions);
         this.adoptionController = new AdoptionController(adoptionService, sessions);

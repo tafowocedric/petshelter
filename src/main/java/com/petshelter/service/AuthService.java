@@ -10,20 +10,24 @@ import com.petshelter.model.Admin;
 import com.petshelter.model.Client;
 import com.petshelter.model.User;
 import com.petshelter.repository.UserRepository;
-import com.petshelter.util.PasswordHasher;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 import java.util.regex.Pattern;
 
 // Authentication and user-registration service.
+@Service
 public class AuthService implements Authenticator {
     private static final Pattern EMAIL_RE = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
     private static final int MIN_PASSWORD_LENGTH = 6;
 
     private final UserRepository userRepo;
+    private final PasswordEncoder passwordEncoder;
 
-    public AuthService(UserRepository userRepo) {
+    public AuthService(UserRepository userRepo, PasswordEncoder passwordEncoder) {
         this.userRepo = userRepo;
+        this.passwordEncoder = passwordEncoder;
     }
 
     // LOGIN
@@ -39,7 +43,7 @@ public class AuthService implements Authenticator {
         }
 
         User user = found.get();
-        if (!PasswordHasher.verify(password, user.getPassword())) {
+        if (!passwordEncoder.matches(password, user.getPassword())) {
             throw new InvalidCredentialsException();
         }
 
@@ -59,7 +63,7 @@ public class AuthService implements Authenticator {
             throw new DuplicateUserException("email", email);
         }
 
-        String hashed = PasswordHasher.hash(plainPassword);
+        String hashed = passwordEncoder.encode(plainPassword);
         Client client = new Client(username.trim(), hashed, fullName.trim(), email.trim().toLowerCase(), phone);
         return (Client) userRepo.save(client);
     }
@@ -72,7 +76,7 @@ public class AuthService implements Authenticator {
 
     Admin createAdmin(String username, String plainPassword, String fullName, String email, String phone) throws ShelterException {
         validateRegistration(username, plainPassword, fullName, email);
-        String hashed = PasswordHasher.hash(plainPassword);
+        String hashed = passwordEncoder.encode(plainPassword);
 
         Admin admin = new Admin(username.trim(), hashed, fullName.trim(), email.trim().toLowerCase(), phone);
         return (Admin) userRepo.save(admin);
@@ -80,13 +84,13 @@ public class AuthService implements Authenticator {
 
     // PASSWORD CHANGE
     public void changePassword(User user, String oldPassword, String newPassword) throws ShelterException {
-        if (!PasswordHasher.verify(oldPassword, user.getPassword())) {
+        if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
             throw new InvalidCredentialsException("Текущий пароль неверен");
         }
         if (newPassword == null || newPassword.length() < MIN_PASSWORD_LENGTH) {
             throw new ValidationException("пароль", "Минимум " + MIN_PASSWORD_LENGTH + " символов");
         }
-        user.setPassword(PasswordHasher.hash(newPassword));
+        user.setPassword(passwordEncoder.encode(newPassword));
         userRepo.save(user);
     }
 

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Регистрация', ~{::content})}">
+<body>
+<th:block th:fragment="content">
+    <div class="card narrow">
+        <h1>Создать аккаунт</h1>
+        <form method="post" th:action="@{/register}" class="form">
+            <label class="form-label">Имя пользователя<input class="input-form" type="text" name="username" th:value="${username}" required></label>
+            <label class="form-label">Полное имя<input class="input-form" type="text" name="fullName" th:value="${fullName}" required></label>
+            <label class="form-label">Email<input class="input-form" type="email" name="email" th:value="${email}" required></label>
+            <label class="form-label">Телефон<input class="input-form" type="text" name="phone" th:value="${phone}"></label>
+            <label class="form-label">Пароль<input class="input-form" type="password" name="password" required></label>
+            <button type="submit" class="btn primary">Создать аккаунт</button>
+        </form>
+        <p class="muted">Уже есть аккаунт? <a th:href="@{/login}" class="muted-link">Войти</a></p>
+    </div>
+</th:block>
+</body>
+</html>

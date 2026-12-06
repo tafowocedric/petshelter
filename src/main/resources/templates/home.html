@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Приют для животных', ~{::content})}">
+<body>
+<th:block th:fragment="content">
+    <section class="hero">
+        <h1>Добро пожаловать в систему управления приютом!</h1>
+        <p class="lead">Приложение для управления животными и усыновлениями.</p>
+        <div class="actions">
+            <a th:href="@{/login}" class="btn primary">Войти</a>
+            <a th:href="@{/register}" class="btn ghost">Создать аккаунт</a>
+        </div>
+    </section>
+</th:block>
+</body>
+</html>

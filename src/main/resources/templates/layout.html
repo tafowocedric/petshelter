@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title}">Приют</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="topbar">
+    <a th:href="@{/}" class="brand">🐾 Приют</a>
+    <nav class="nav">
+        <a th:href="@{/login}" class="header-nav-item">Войти</a>
+        <a th:href="@{/register}" class="header-nav-item">Регистрация</a>
+    </nav>
+</header>
+<main class="container">
+    <div class="alert success" th:if="${notice}" th:text="${notice}"></div>
+    <div class="alert error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+    <th:block th:replace="${content}"></th:block>
+</main>
+</body>
+</html>

@@ -67,4 +67,22 @@ public class ClientController {
             return "redirect:/animals/" + id;
         }
     }
+
+    @GetMapping("/my-adoptions")
+    public String myAdoptions(@AuthenticationPrincipal ShelterUserDetails principal, Model model) throws ShelterException {
+        model.addAttribute("adoptions", adoptionService.getMyAdoptions(principal.getUser()));
+        return "my-adoptions";
+    }
+
+    @PostMapping("/my-adoptions/{id}/cancel")
+    public String cancel(@PathVariable int id, @AuthenticationPrincipal ShelterUserDetails principal,
+                         RedirectAttributes redirect) {
+        try {
+            adoptionService.cancel(principal.getUser(), id);
+            redirect.addFlashAttribute("notice", "Заявка отменена");
+        } catch (ShelterException e) {
+            redirect.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/my-adoptions";
+    }
 }

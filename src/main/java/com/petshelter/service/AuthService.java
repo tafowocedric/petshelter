@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
 
 // Authentication and user-registration service.
 @Service
-public class AuthService implements Authenticator {
+public class AuthService {
     private static final Pattern EMAIL_RE = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
     private static final int MIN_PASSWORD_LENGTH = 6;
 
@@ -30,28 +30,7 @@ public class AuthService implements Authenticator {
         this.passwordEncoder = passwordEncoder;
     }
 
-    // LOGIN
-    @Override
-    public User login(String username, String password) throws ShelterException {
-        if (username == null || username.isBlank() || password == null || password.isEmpty()) {
-            throw new InvalidCredentialsException();
-        }
-
-        Optional<User> found = userRepo.findByUsername(username.trim());
-        if (found.isEmpty()) {
-            throw new InvalidCredentialsException();
-        }
-
-        User user = found.get();
-        if (!passwordEncoder.matches(password, user.getPassword())) {
-            throw new InvalidCredentialsException();
-        }
-
-        return user;
-    }
-
     // REGISTER
-    @Override
     public Client register(String username, String plainPassword, String fullName, String email, String phone) throws ShelterException {
         validateRegistration(username, plainPassword, fullName, email);
 

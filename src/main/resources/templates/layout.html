@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:fragment="page(title, content)">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title}">Приют</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="topbar">
+    <a th:href="@{/}" class="brand">🐾 Приют</a>
+    <nav class="nav">
+        <th:block sec:authorize="isAnonymous()">
+            <a th:href="@{/login}" class="header-nav-item">Войти</a>
+            <a th:href="@{/register}" class="header-nav-item">Регистрация</a>
+        </th:block>
+        <th:block sec:authorize="hasRole('ADMIN')">
+            <a th:href="@{/admin}" class="header-nav-item">Панель управления</a>
+            <a th:href="@{/admin/animals}" class="header-nav-item">Животные</a>
+            <a th:href="@{/admin/users}" class="header-nav-item">Пользователи</a>
+            <a th:href="@{/admin/adoptions}" class="header-nav-item">Усыновления</a>
+        </th:block>
+        <th:block sec:authorize="hasRole('CLIENT')">
+            <a th:href="@{/browse}" class="header-nav-item">Каталог</a>
+            <a th:href="@{/my-adoptions}" class="header-nav-item">Мои усыновления</a>
+        </th:block>
+        <th:block sec:authorize="isAuthenticated()">
+            <span class="user" sec:authentication="principal.user.displayName"></span>
+            <form method="post" th:action="@{/logout}" class="inline">
+                <button type="submit" class="btn ghost small">Выйти</button>
+            </form>
+        </th:block>
+    </nav>
+</header>
+<main class="container">
+    <div class="alert success" th:if="${notice}" th:text="${notice}"></div>
+    <div class="alert error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+    <th:block th:replace="${content}"></th:block>
+</main>
+</body>
+</html>

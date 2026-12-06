@@ -1,80 +1,53 @@
 package com.petshelter.web.controller;
 
 import com.petshelter.exception.ShelterException;
-import com.petshelter.model.Admin;
-import com.petshelter.model.User;
 import com.petshelter.service.AuthService;
-import com.petshelter.web.http.Request;
-import com.petshelter.web.http.Response;
-import com.petshelter.web.session.CurrentUser;
-import com.petshelter.web.session.Session;
-import com.petshelter.web.session.SessionManager;
-import com.petshelter.web.view.LoginView;
-import com.petshelter.web.view.RegisterView;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
+@Controller
 public class AuthController {
-    private final AuthService auth;
-    private final SessionManager sessions;
+    private final AuthService authService;
 
-    public AuthController(AuthService auth, SessionManager sessions) {
-        this.auth = auth;
-        this.sessions = sessions;
+    public AuthController(AuthService authService) {
+        this.authService = authService;
     }
 
-    public Response showLogin(Request req) {
-        User current = CurrentUser.from(req, sessions).orElse(null);
-        return new Response(req.exchange()).html(
-            LoginView.render(current, req.query("notice"), req.query("error"), null)
-        );
+    @GetMapping("/login")
+    public String login(@RequestParam(required=false) String error, @RequestParam(required=false) String logout,
+                        @RequestParam(required=false) String required, Model model) {
+        if (error != null) model.addAttribute("errorMessage", "Неверное имя пользователя или пароль");
+        if (required != null) model.addAttribute("errorMessage", "Необходимо войти в систему");
+        if (logout != null) model.addAttribute("notice", "Вы вышли из системы");
+        return "login";
     }
 
-    public Response doLogin(Request req) {
-        String username = req.form("username");
-        String password = req.form("password");
+    @GetMapping("/register")
+    public String registerForm() {
+        return "register";
+    }
+
+    @PostMapping("/register")
+    public String register(@RequestParam String username, @RequestParam String password,
+                           @RequestParam String fullName, @RequestParam String email,
+                           @RequestParam(required=false) String phone, HttpServletRequest request,
+                           Model model) throws ServletException {
         try {
-            User user = auth.login(username, password);
-            Session session = sessions.create(user);
-            String target = user instanceof Admin ? "/admin" : "/browse";
-
-            return new Response(req.exchange()).setCookie(SessionManager.COOKIE_NAME, session.token())
-                .redirect(target);
+            authService.register(username, password, fullName, email, phone);
         } catch (ShelterException e) {
-            User current = CurrentUser.from(req, sessions).orElse(null);
-            return new Response(req.exchange()).status(400)
-                .html(LoginView.render(current, null, e.getMessage(), username));
+            model.addAttribute("errorMessage", e.getMessage());
+            model.addAttribute("username", username);
+            model.addAttribute("fullName", fullName);
+            model.addAttribute("email", email);
+            model.addAttribute("phone", phone);
+            return "register";
         }
-    }
-
-    public Response showRegister(Request req) {
-        User current = CurrentUser.from(req, sessions).orElse(null);
-        return new Response(req.exchange()).html(
-            RegisterView.render(current, req.query("error"), null, null, null, null)
-        );
-    }
-
-    public Response doRegister(Request req) {
-        String username = req.form("username");
-        String fullName = req.form("fullName");
-        String email = req.form("email");
-        String phone = req.form("phone");
-        try {
-            User created = auth.register(username, req.form("password"), fullName, email, phone);
-            Session session = sessions.create(created);
-
-            return new Response(req.exchange()).setCookie(SessionManager.COOKIE_NAME, session.token())
-                .redirect("/browse");
-
-        } catch (ShelterException e) {
-            User current = CurrentUser.from(req, sessions).orElse(null);
-            return new Response(req.exchange()).status(400)
-                .html(RegisterView.render(current, e.getMessage(), username, fullName, email, phone));
-        }
-    }
-
-    public Response logout(Request req) {
-        String token = req.cookie(SessionManager.COOKIE_NAME);
-        sessions.destroy(token);
-        return new Response(req.exchange()).clearCookie(SessionManager.COOKIE_NAME)
-            .redirect("/login?notice=" + java.net.URLEncoder.encode("Вы вышли из системы", java.nio.charset.StandardCharsets.UTF_8));
+        request.login(username.trim(), password);
+        return "redirect:/browse";
     }
 }

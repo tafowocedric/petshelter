@@ -8,9 +8,12 @@ import com.petshelter.model.Admin;
 import com.petshelter.model.User;
 import com.petshelter.repository.UserRepository;
 
+import org.springframework.stereotype.Service;
+
 import java.util.List;
 
 // User management — admin dashboard: view, edit, remove client accounts.
+@Service
 public class UserService {
     private final UserRepository userRepo;
     private final AuthService authService;

@@ -9,10 +9,13 @@ import com.petshelter.model.Animal;
 import com.petshelter.model.User;
 import com.petshelter.repository.AnimalRepository;
 
+import org.springframework.stereotype.Service;
+
 import java.util.List;
 import java.util.Optional;
 
 // Business logic for Animal management.
+@Service
 public class AnimalService {
     private final AnimalRepository animalRepo;
     private final AuthService authService;

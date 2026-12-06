@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Не найдено', ~{::content})}">
+<body>
+<th:block th:fragment="content">
+    <h1>404 — Страница не найдена</h1>
+    <p>Запрошенная страница не существует:</p>
+    <p class="muted" th:text="${path}"></p>
+    <p><a th:href="@{/}">На главную</a></p>
+</th:block>
+</body>
+</html>

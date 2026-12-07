@@ -15,6 +15,7 @@
 - **Spring Security** — вход через форму, пароли BCrypt, роли ADMIN / CLIENT, защита от CSRF
 - **Spring Data JPA** (Hibernate 6) — `@Inheritance(SINGLE_TABLE)` для Animal → Dog / Cat / Bird и User → Admin / Client
 - **SQLite** (через `org.xerial:sqlite-jdbc` и диалект SQLite из Hibernate community dialects)
+- **Docker** / **Docker Compose** — запуск без установки Java и Maven
 
 ### Структура проекта
 ```
@@ -37,8 +38,8 @@ src/main/resources/
 ```
 
 ### Требования
-- JDK 17+
-- Maven 3.8+
+- JDK 17+ и Maven 3.8+
+- или только Docker (см. [Запуск в Docker](#запуск-в-docker))
 
 ### Как запустить
 ```bash
@@ -56,6 +57,20 @@ java -jar target/petshelter.jar
 Приложение работает на http://localhost:8080. При запуске оно создаёт файл `petshelter.db` в текущей папке, создаёт таблицы из `schema.sql` и добавляет демо-данные из `seed.sql`, если база пустая. Чтобы начать с чистыми данными, удалите `petshelter.db`.
 
 При запуске через `mvn spring-boot:run` Spring Boot DevTools перезапускает приложение после каждой перекомпиляции. В jar DevTools не входит.
+
+### Запуск в Docker
+Нужен только Docker (с Docker Compose), Java и Maven устанавливать не нужно — проект собирается внутри контейнера.
+```bash
+docker compose up -d --build
+```
+Приложение будет доступно на http://localhost:8080. Если порт 8080 занят, можно выбрать другой: `PORT=9090 docker compose up -d --build`.
+
+База данных хранится в Docker-томе `petshelter-data`, поэтому данные сохраняются после перезапуска контейнера.
+```bash
+docker compose logs -f   # журнал приложения
+docker compose down      # остановить
+docker compose down -v   # остановить и удалить базу данных (при следующем запуске — демо-данные заново)
+```
 
 ### Учётные записи по умолчанию
 | Роль          | Имя пользователя | Пароль      |
@@ -126,6 +141,7 @@ The first version of this project was written without any framework (plain JDBC,
 - **Spring Security** — form login, BCrypt passwords, ADMIN / CLIENT roles, CSRF protection
 - **Spring Data JPA** (Hibernate 6) — `@Inheritance(SINGLE_TABLE)` for Animal → Dog / Cat / Bird and User → Admin / Client
 - **SQLite** (via `org.xerial:sqlite-jdbc` and Hibernate's community SQLite dialect)
+- **Docker** / **Docker Compose** — run without installing Java or Maven
 
 ### Project structure
 ```
@@ -148,8 +164,8 @@ src/main/resources/
 ```
 
 ### Prerequisites
-- JDK 17+
-- Maven 3.8+
+- JDK 17+ and Maven 3.8+
+- or only Docker (see [Run with Docker](#run-with-docker))
 
 ### How to run
 ```bash
@@ -167,6 +183,20 @@ java -jar target/petshelter.jar
 The app listens on http://localhost:8080. On startup it creates `petshelter.db` in the current folder, creates the tables from `schema.sql`, and inserts the demo data from `seed.sql` if the database is empty. Delete `petshelter.db` to start over with fresh data.
 
 When started with `mvn spring-boot:run`, Spring Boot DevTools restarts the app after every recompile. DevTools is not included in the jar.
+
+### Run with Docker
+Only Docker (with Docker Compose) is needed; Java and Maven don't have to be installed, the project is built inside the container.
+```bash
+docker compose up -d --build
+```
+The app is available on http://localhost:8080. If port 8080 is taken, pick another one: `PORT=9090 docker compose up -d --build`.
+
+The database is kept in the Docker volume `petshelter-data`, so the data survives container restarts.
+```bash
+docker compose logs -f   # application log
+docker compose down      # stop
+docker compose down -v   # stop and delete the database (the demo data is loaded again on the next start)
+```
 
 ### Default credentials
 | Role   | Username   | Password    |

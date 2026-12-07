@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Пользователи', ~{::content})}">
+<body>
+<th:block th:fragment="content">
+    <h1>Пользователи</h1>
+    <p>Все зарегистрированные пользователи. Нельзя удалить свой аккаунт или других администраторов.</p>
+    <table>
+        <thead>
+        <tr><th>ID</th><th>Имя пользователя</th><th>Полное имя</th><th>Email</th><th>Телефон</th><th>Роль</th><th>Действия</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="u : ${users}" th:with="protected=${u.id == currentUserId or u.role.name() == 'ADMIN'}">
+            <td th:text="${u.id}"></td>
+            <td th:text="${u.username}"></td>
+            <td th:text="${u.fullName}"></td>
+            <td th:text="${u.email}"></td>
+            <td th:text="${u.phone} ?: '—'"></td>
+            <td th:text="${u.role}"></td>
+            <td>
+                <span class="muted" th:if="${protected}">—</span>
+                <form th:unless="${protected}" method="post" th:action="@{/admin/users/{id}/delete(id=${u.id})}">
+                    <button type="submit">Удалить</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</th:block>
+</body>
+</html>

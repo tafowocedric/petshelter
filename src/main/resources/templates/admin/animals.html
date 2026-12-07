@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Животные', ~{::content})}">
+<body>
+<th:block th:fragment="content">
+    <h1>Животные</h1>
+    <p><a th:href="@{/admin/animals/new}">+ Добавить животное</a></p>
+    <table>
+        <thead>
+        <tr><th>ID</th><th>Имя</th><th>Вид</th><th>Порода</th><th>Возраст</th><th>Статус</th><th>Действия</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="a : ${animals}">
+            <td th:text="${a.id}"></td>
+            <td th:text="${a.name}"></td>
+            <td th:text="${a.species}"></td>
+            <td th:text="${a.breed} ?: '—'"></td>
+            <td th:text="${a.age}"></td>
+            <td th:text="${a.status}"></td>
+            <td>
+                <span class="actions">
+                    <a th:href="@{/admin/animals/{id}/edit(id=${a.id})}">Редактировать</a>
+                    <form method="post" th:action="@{/admin/animals/{id}/delete(id=${a.id})}"><button type="submit">Удалить</button></form>
+                </span>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</th:block>
+</body>
+</html>

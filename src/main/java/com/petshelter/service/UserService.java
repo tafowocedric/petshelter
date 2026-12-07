@@ -8,9 +8,12 @@ import com.petshelter.model.Admin;
 import com.petshelter.model.User;
 import com.petshelter.repository.UserRepository;
 
+import org.springframework.stereotype.Service;
+
 import java.util.List;
 
 // User management — admin dashboard: view, edit, remove client accounts.
+@Service
 public class UserService {
     private final UserRepository userRepo;
     private final AuthService authService;
@@ -64,8 +67,9 @@ public class UserService {
             throw new UnauthorizedActionException("delete your own admin account");
         }
 
-        if (!userRepo.existsById(targetUserId)) {
-            throw new UserNotFoundException(targetUserId);
+        User target = userRepo.findById(targetUserId).orElseThrow(() -> new UserNotFoundException(targetUserId));
+        if (target instanceof Admin) {
+            throw new UnauthorizedActionException("delete an admin account");
         }
         userRepo.deleteById(targetUserId);
         return true;

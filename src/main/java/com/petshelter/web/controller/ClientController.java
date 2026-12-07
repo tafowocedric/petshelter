@@ -1,96 +1,88 @@
 package com.petshelter.web.controller;
 
+import com.petshelter.enums.AnimalStatus;
 import com.petshelter.enums.Species;
 import com.petshelter.exception.ShelterException;
 import com.petshelter.model.Animal;
-import com.petshelter.model.User;
+import com.petshelter.security.ShelterUserDetails;
 import com.petshelter.service.AdoptionService;
 import com.petshelter.service.AnimalService;
-import com.petshelter.web.http.Request;
-import com.petshelter.web.http.Response;
-import com.petshelter.web.session.CurrentUser;
-import com.petshelter.web.session.SessionManager;
-import com.petshelter.web.view.AnimalDetailView;
-import com.petshelter.web.view.BrowseView;
-import com.petshelter.web.view.MyAdoptionsView;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.stream.Collectors;
 
+@Controller
 public class ClientController {
-    private final AnimalService animals;
-    private final AdoptionService adoptions;
-    private final SessionManager sessions;
+    private final AnimalService animalService;
+    private final AdoptionService adoptionService;
 
-    public ClientController(AnimalService animals, AdoptionService adoptions, SessionManager sessions) {
-        this.animals = animals;
-        this.adoptions = adoptions;
-        this.sessions = sessions;
+    public ClientController(AnimalService animalService, AdoptionService adoptionService) {
+        this.animalService = animalService;
+        this.adoptionService = adoptionService;
     }
 
-    public Response browse(Request req) throws ShelterException {
-        User current = CurrentUser.from(req, sessions).orElseThrow();
-        String speciesFilter = req.query("species");
-
-        List<Animal> available = animals.getAvailable();
-        List<Animal> filtered = available;
-
-        if (speciesFilter != null && !speciesFilter.isBlank()) {
+    @GetMapping("/browse")
+    public String browse(@RequestParam(required=false) String species, Model model) throws ShelterException {
+        List<Animal> animals = animalService.getAvailable();
+        String selected = null;
+        if (species != null && !species.isBlank()) {
             try {
-                Species s = Species.valueOf(speciesFilter);
-                filtered = animals.search(s).stream().filter(a -> a.getStatus().name().equals("AVAILABLE"))
-                    .collect(java.util.stream.Collectors.toList());
-
-            } catch (IllegalArgumentException e) {
-                speciesFilter = null;
+                Species s = Species.valueOf(species);
+                animals = animalService.search(s).stream()
+                        .filter(a -> a.getStatus() == AnimalStatus.AVAILABLE)
+                        .collect(Collectors.toList());
+                selected = s.name();
+            } catch (IllegalArgumentException ignored) {
             }
         }
-
-        return new Response(req.exchange()).html(BrowseView.render(current, filtered, speciesFilter,
-            req.query("notice"), req.query("error"))
-        );
+        model.addAttribute("animals", animals);
+        model.addAttribute("selectedSpecies", selected);
+        model.addAttribute("speciesValues", Species.values());
+        return "browse";
     }
 
-    public Response detail(Request req) throws ShelterException {
-        User current = CurrentUser.from(req, sessions).orElseThrow();
-        int id = Integer.parseInt(req.param("id"));
-        Animal animal = animals.getById(id);
-        return new Response(req.exchange()).html(AnimalDetailView.render(current, animal,
-            req.query("notice"), req.query("error"))
-        );
+    @GetMapping("/animals/{id}")
+    public String detail(@PathVariable int id, Model model) throws ShelterException {
+        model.addAttribute("animal", animalService.getById(id));
+        return "animal-detail";
     }
 
-    public Response requestAdoption(Request req) {
-        User current = CurrentUser.from(req, sessions).orElseThrow();
-        int animalId = Integer.parseInt(req.param("id"));
-        String notes = req.form("notes");
-
+    @PostMapping("/animals/{id}/adopt")
+    public String adopt(@PathVariable int id, @RequestParam(required=false) String notes,
+                        @AuthenticationPrincipal ShelterUserDetails principal, RedirectAttributes redirect) {
         try {
-            adoptions.request(current, animalId, notes);
-            return new Response(req.exchange()).redirect("/my-adoptions?notice=" + URLEncoder.encode("Заявка подана", StandardCharsets.UTF_8));
+            adoptionService.request(principal.getUser(), id, notes);
+            redirect.addFlashAttribute("notice", "Заявка подана");
+            return "redirect:/my-adoptions";
         } catch (ShelterException e) {
-            String msg = URLEncoder.encode(e.getMessage(), StandardCharsets.UTF_8);
-            return new Response(req.exchange()).redirect("/animals/" + animalId + "?error=" + msg);
+            redirect.addFlashAttribute("errorMessage", e.getMessage());
+            return "redirect:/animals/" + id;
         }
     }
 
-    public Response myAdoptions(Request req) throws ShelterException {
-        User current = CurrentUser.from(req, sessions).orElseThrow();
-        return new Response(req.exchange()).html(
-            MyAdoptionsView.render(current, adoptions.getMyAdoptions(current), req.query("notice"), req.query("error"))
-        );
+    @GetMapping("/my-adoptions")
+    public String myAdoptions(@AuthenticationPrincipal ShelterUserDetails principal, Model model) throws ShelterException {
+        model.addAttribute("adoptions", adoptionService.getMyAdoptions(principal.getUser()));
+        return "my-adoptions";
     }
 
-    public Response cancelAdoption(Request req) {
-        User current = CurrentUser.from(req, sessions).orElseThrow();
-        int id = Integer.parseInt(req.param("id"));
+    @PostMapping("/my-adoptions/{id}/cancel")
+    public String cancel(@PathVariable int id, @AuthenticationPrincipal ShelterUserDetails principal,
+                         RedirectAttributes redirect) {
         try {
-            adoptions.cancel(current, id);
-            return new Response(req.exchange()).redirect("/my-adoptions?notice=" + URLEncoder.encode("Заявка отменена", StandardCharsets.UTF_8));
+            adoptionService.cancel(principal.getUser(), id);
+            redirect.addFlashAttribute("notice", "Заявка отменена");
         } catch (ShelterException e) {
-            String msg = URLEncoder.encode(e.getMessage(), StandardCharsets.UTF_8);
-            return new Response(req.exchange()).redirect("/my-adoptions?error=" + msg);
+            redirect.addFlashAttribute("errorMessage", e.getMessage());
         }
+        return "redirect:/my-adoptions";
     }
 }

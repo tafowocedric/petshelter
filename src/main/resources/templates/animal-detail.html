@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page(${animal.name}, ~{::content})}">
+<body>
+<th:block th:fragment="content">
+    <h1 th:text="${animal.name}"></h1>
+    <ul>
+        <li th:text="'Вид: ' + ${animal.species}"></li>
+        <li th:text="'Порода: ' + (${animal.breed} ?: '—')"></li>
+        <li th:text="'Возраст: ' + ${animal.age} + ' лет'"></li>
+        <li th:text="'Пол: ' + (${animal.gender} ?: '—')"></li>
+        <li th:text="'Вес: ' + (${animal.weight} != null ? ${animal.weight} + ' кг' : '—')"></li>
+        <li th:text="'Цвет: ' + (${animal.color} ?: '—')"></li>
+        <li th:text="'Статус: ' + ${animal.status}"></li>
+        <li th:switch="${animal.species.name()}">
+            <th:block th:case="'DOG'" th:text="'Дрессирован: ' + ${animal.trained}"></th:block>
+            <th:block th:case="'CAT'" th:text="'Домашний: ' + ${animal.indoor}"></th:block>
+            <th:block th:case="'BIRD'" th:text="'Умеет летать: ' + ${animal.canFly()}"></th:block>
+        </li>
+    </ul>
+    <p th:if="${animal.description != null and !animal.description.isBlank()}" th:text="${animal.description}"></p>
+    <p><strong>Звук: </strong><th:block th:text="${animal.makeSound()}"></th:block></p>
+    <p><strong>Уход: </strong><th:block th:text="${animal.careInstructions}"></th:block></p>
+    <th:block sec:authorize="hasRole('CLIENT')">
+        <p class="muted" th:if="${animal.status.name() != 'AVAILABLE'}">Это животное сейчас недоступно для усыновления.</p>
+        <form th:if="${animal.status.name() == 'AVAILABLE'}" method="post" th:action="@{/animals/{id}/adopt(id=${animal.id})}">
+            <label class="form-label">Примечания (необязательно)<textarea name="notes" id="client-note" rows="5"
+                    style="width: 450px; height: 120px" placeholder="Почему вы подходите..."></textarea></label>
+            <button type="submit">Запросить усыновление</button>
+        </form>
+    </th:block>
+    <p><a th:href="@{/browse}">Назад к каталогу</a></p>
+</th:block>
+</body>
+</html>

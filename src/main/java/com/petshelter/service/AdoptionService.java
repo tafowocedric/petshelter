@@ -15,9 +15,13 @@ import com.petshelter.repository.AdoptionRepository;
 import com.petshelter.repository.AnimalRepository;
 import com.petshelter.repository.UserRepository;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.List;
 
 // Adoption workflow orchestration.
+@Service
 public class AdoptionService {
     private static final List<AdoptionStatus> ACTIVE_STATUSES =
         List.of(AdoptionStatus.PENDING, AdoptionStatus.APPROVED, AdoptionStatus.COMPLETED);
@@ -42,6 +46,7 @@ public class AdoptionService {
         return request(actor, animalId, null);
     }
 
+    @Transactional(rollbackFor=ShelterException.class)
     public Adoption request(User actor, int animalId, String notes) throws ShelterException {
         if (!(actor instanceof Client)) {
             throw new UnauthorizedActionException("request adoption", actor.getRole().name());
@@ -67,6 +72,7 @@ public class AdoptionService {
     }
 
     // APPROVE / REJECT / COMPLETE
+    @Transactional(rollbackFor=ShelterException.class)
     public Adoption approve(User actor, int adoptionId) throws ShelterException {
         authService.requireAdmin(actor, "approve adoption");
         Adoption adoption = requireExisting(adoptionId);
@@ -84,6 +90,7 @@ public class AdoptionService {
         return updated;
     }
 
+    @Transactional(rollbackFor=ShelterException.class)
     public Adoption reject(User actor, int adoptionId, String reason) throws ShelterException {
         authService.requireAdmin(actor, "reject adoption");
         Adoption adoption = requireExisting(adoptionId);
@@ -102,6 +109,7 @@ public class AdoptionService {
         return adoptionRepo.save(adoption);
     }
 
+    @Transactional(rollbackFor=ShelterException.class)
     public Adoption complete(User actor, int adoptionId) throws ShelterException {
         authService.requireAdmin(actor, "complete adoption");
         Adoption adoption = requireExisting(adoptionId);
@@ -116,6 +124,7 @@ public class AdoptionService {
         return updated;
     }
 
+    @Transactional(rollbackFor=ShelterException.class)
     public Adoption cancel(User actor, int adoptionId) throws ShelterException {
         Adoption adoption = requireExisting(adoptionId);
 

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Мои усыновления', ~{::content})}">
+<body>
+<th:block th:fragment="content">
+    <h1>Мои усыновления</h1>
+    <p class="muted" th:if="${adoptions.isEmpty()}">Вы ещё не подавали заявку на усыновление. <a th:href="@{/browse}">Каталог животных</a></p>
+    <table th:unless="${adoptions.isEmpty()}">
+        <thead>
+        <tr><th>ID</th><th>Дата</th><th>Животное</th><th>Статус</th><th>Примечания</th><th>Действия</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="a : ${adoptions}" th:with="active=${a.status.name() == 'PENDING' or a.status.name() == 'APPROVED'}">
+            <td th:text="${a.id}"></td>
+            <td th:text="${a.adoptionDate}"></td>
+            <td th:text="${a.animal.name} + ' (' + ${a.animal.species} + ')'"></td>
+            <td th:text="${a.status}"></td>
+            <td th:text="${a.notes} ?: '—'"></td>
+            <td>
+                <form th:if="${active}" method="post" th:action="@{/my-adoptions/{id}/cancel(id=${a.id})}">
+                    <button type="submit">Отменить</button>
+                </form>
+                <span class="muted" th:unless="${active}">—</span>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</th:block>
+</body>
+</html>

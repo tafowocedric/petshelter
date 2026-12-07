@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    image: petshelter
+    container_name: petshelter
+    ports:
+      - "${PORT:-8080}:8080"
+    volumes:
+      - petshelter-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  petshelter-data:

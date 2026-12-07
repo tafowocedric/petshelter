@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Усыновления', ~{::content})}">
+<body>
+<th:block th:fragment="content">
+    <h1>Заявки на усыновление</h1>
+    <form method="get" th:action="@{/admin/adoptions}">
+        <label>Фильтр по статусу<select name="status">
+            <option value="">Все статусы</option>
+            <option th:each="s : ${statusValues}" th:value="${s.name()}" th:text="${s.name()}"
+                    th:selected="${s.name() == selectedStatus}"></option>
+        </select></label>
+        <button type="submit">Применить</button>
+    </form>
+    <p class="muted" th:if="${adoptions.isEmpty()}">Усыновлений по этому фильтру не найдено.</p>
+    <table th:unless="${adoptions.isEmpty()}">
+        <thead>
+        <tr><th>ID</th><th>Дата</th><th>Животное</th><th>Клиент</th><th>Статус</th><th>Действия</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="a : ${adoptions}">
+            <td th:text="${a.id}"></td>
+            <td th:text="${a.adoptionDate}"></td>
+            <td th:text="${a.animal.name} + ' (' + ${a.animal.species} + ')'"></td>
+            <td th:text="${a.client.displayName}"></td>
+            <td th:text="${a.status}"></td>
+            <td th:switch="${a.status.name()}">
+                <span th:case="'PENDING'" class="actions">
+                    <form method="post" th:action="@{/admin/adoptions/{id}/approve(id=${a.id})}"><button type="submit">Одобрить</button></form>
+                    <form method="post" th:action="@{/admin/adoptions/{id}/reject(id=${a.id})}"><button type="submit">Отклонить</button></form>
+                </span>
+                <form th:case="'APPROVED'" method="post" th:action="@{/admin/adoptions/{id}/complete(id=${a.id})}"><button type="submit">Завершить</button></form>
+                <span th:case="*" class="muted">—</span>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</th:block>
+</body>
+</html>

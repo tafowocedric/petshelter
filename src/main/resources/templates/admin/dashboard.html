@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page('Панель администратора', ~{::content})}">
+<body>
+<th:block th:fragment="content">
+    <h1>Панель администратора</h1>
+    <p>Добро пожаловать, <th:block sec:authentication="principal.user.displayName"></th:block>.</p>
+    <ul>
+        <li th:text="'Всего животных: ' + ${totalAnimals}"></li>
+        <li th:text="'Доступно: ' + ${available}"></li>
+        <li th:text="'Усыновлено: ' + ${adopted}"></li>
+        <li th:text="'Ожидающие усыновления: ' + ${pendingAdoptions}"></li>
+    </ul>
+</th:block>
+</body>
+</html>

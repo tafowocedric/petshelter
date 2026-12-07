@@ -67,8 +67,9 @@ public class UserService {
             throw new UnauthorizedActionException("delete your own admin account");
         }
 
-        if (!userRepo.existsById(targetUserId)) {
-            throw new UserNotFoundException(targetUserId);
+        User target = userRepo.findById(targetUserId).orElseThrow(() -> new UserNotFoundException(targetUserId));
+        if (target instanceof Admin) {
+            throw new UnauthorizedActionException("delete an admin account");
         }
         userRepo.deleteById(targetUserId);
         return true;
